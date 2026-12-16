@@ -12,7 +12,7 @@ import sys
 from pathlib import Path
 
 from .core import bundle as bundle_mod
-from .core.data import DataError, template_rows
+from .core.data import DataError, read_csv_bytes, template_rows
 from .core.registry_likelihoods import LIKELIHOODS
 from .core.registry_priors import PRIORS
 from .core.resolve import SpecError
@@ -27,9 +27,7 @@ def _read_rows(path: Path) -> list[dict]:
     elif path.suffix.lower() == ".json":
         return json.loads(path.read_text())
     else:
-        import pandas as pd
-
-        frame = pd.read_csv(path)
+        frame = read_csv_bytes(path.read_bytes())
     frame.columns = [str(c).strip().lower() for c in frame.columns]
     return frame.where(frame.notna(), None).to_dict(orient="records")
 

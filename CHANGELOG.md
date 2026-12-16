@@ -21,6 +21,9 @@
   run failed in CmdStan with every initial value rejected. Counts above
   2,147,483,647 (Stan's int) are refused with a message instead of failing
   in CmdStan.
+- A CSV saved by Excel in a Portuguese locale (semicolons, decimal commas) is
+  read, in the interface and by `pirao run`; before, it was refused for having
+  no recognised columns.
 
 ## 0.1.1 — 2026-10-08
 

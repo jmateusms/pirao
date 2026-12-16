@@ -165,6 +165,8 @@ A3,45.2,1,0.8
 
 Download a template for the selected model as CSV or Excel, fill it in, and
 upload it — or paste a block straight from a spreadsheet into the grid.
+A CSV may use commas with decimal points or, as Excel writes it in a
+Portuguese locale, semicolons with decimal commas.
 
 `relevance` below 1 down-weights partly-relevant data. This makes the result a
 **fractional (pseudo-)posterior** rather than an ordinary Bayesian one:

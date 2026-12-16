@@ -121,6 +121,27 @@ def test_templates_download_and_round_trip_through_the_parser(likelihood):
     assert parsed["rows"]
 
 
+def test_a_semicolon_csv_with_decimal_commas_is_read():
+    # What Excel writes in a Portuguese locale, the interface's default one.
+    body = b"device;time;failure;relevance\nA;120,5;1;0,8\nB;300;0;1\n"
+    response = client.post(
+        "/api/data/parse", files={"file": ("dados.csv", body, "text/csv")}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["rows"] == [
+        {"device": "A", "time": 120.5, "failure": 1, "relevance": 0.8},
+        {"device": "B", "time": 300.0, "failure": 0, "relevance": 1.0},
+    ]
+
+
+def test_a_comma_csv_still_reads_decimal_points():
+    body = b"time,failure\n120.5,1\n"
+    rows = client.post(
+        "/api/data/parse", files={"file": ("d.csv", body, "text/csv")}
+    ).json()["rows"]
+    assert rows == [{"time": 120.5, "failure": 1}]
+
+
 def test_an_unreadable_upload_is_explained_not_stack_traced():
     response = client.post(
         "/api/data/parse", files={"file": ("x.csv", b"\x00\x01nonsense", "text/csv")}
