@@ -12,6 +12,12 @@
   `docker compose run --rm -u root backend chown -R 10001:10001 /data`.
 - Packaging: the license is the SPDX expression `BSD-3-Clause`; the matching
   trove classifier is gone, as PEP 639 asks.
+- ArviZ 1.x is supported (the `arviz<1` cap is gone). The summary table is
+  built from ArviZ's array diagnostics instead of `az.summary`, with the same
+  numbers on 0.x (checked on every example).
+- A quantity that is infinite in some draws (a Weibull mean life when the
+  shape nears 0) now has a finite mean and sd from its other draws, as the
+  warning said; before, the table showed an empty mean.
 
 ## 0.1.1 — 2026-10-08
 
