@@ -455,6 +455,20 @@ def to_stan_data(
     return data
 
 
+def read_csv_bytes(raw: bytes):
+    """Read a CSV into a DataFrame, in either of the two common dialects."""
+    import io
+
+    import pandas as pd
+
+    # Excel in a Portuguese locale writes ";" between fields and a decimal
+    # comma; judge by the header line, which holds no numbers.
+    header = raw.split(b"\n", 1)[0]
+    if header.count(b";") > header.count(b","):
+        return pd.read_csv(io.BytesIO(raw), sep=";", decimal=",")
+    return pd.read_csv(io.BytesIO(raw))
+
+
 def template_rows(likelihood_id: str) -> tuple[list[str], list[dict[str, Any]]]:
     """Header and example rows for the downloadable CSV/XLSX template."""
     lik = get_likelihood(likelihood_id)

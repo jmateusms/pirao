@@ -12,6 +12,9 @@
   `docker compose run --rm -u root backend chown -R 10001:10001 /data`.
 - Packaging: the license is the SPDX expression `BSD-3-Clause`; the matching
   trove classifier is gone, as PEP 639 asks.
+- A CSV saved by Excel in a Portuguese locale (semicolons, decimal commas) is
+  read, in the interface and by `pirao run`; before, it was refused for having
+  no recognised columns.
 
 ## 0.1.1 — 2026-10-08
 

@@ -741,3 +741,11 @@ def test_an_odd_cache_limit_never_breaks_a_build(monkeypatch, raw, expected):
     monkeypatch.setenv("PIRAO_CACHE_MAX_MB", raw)
     default = DEFAULT_CACHE_MAX_MB * 1024 * 1024
     assert cache_max_bytes() == (default if expected == "default" else expected)
+
+
+def test_the_command_line_reads_a_semicolon_csv(tmp_path):
+    from pirao.cli import _read_rows
+
+    path = tmp_path / "dados.csv"
+    path.write_bytes(b"time;failure\n120,5;1\n")
+    assert _read_rows(path) == [{"time": 120.5, "failure": 1}]
