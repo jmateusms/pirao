@@ -16,6 +16,11 @@
   CmdStan before 2.37, so with the pinned CmdStan 2.36 every run failed while
   the health check said the toolchain was fine. cmdstanpy is now kept below 2,
   and the health check reports such a pair as unusable.
+- Data checks: a Weibull failure at time 0 is refused whatever the shape's
+  lower bound. Below a shape of 1 the density there is infinite, and such a
+  run failed in CmdStan with every initial value rejected. Counts above
+  2,147,483,647 (Stan's int) are refused with a message instead of failing
+  in CmdStan.
 
 ## 0.1.1 — 2026-10-08
 

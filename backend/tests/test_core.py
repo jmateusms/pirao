@@ -327,20 +327,41 @@ def test_more_failures_than_trials_is_refused():
         validate_table(spec, [{"n": 5, "failures": 9}])
 
 
-def test_a_weibull_failure_at_time_zero_depends_on_the_shape_bound():
-    """The rule follows from the spec, not from a hard-coded assumption."""
-    bounded = spec_for("weibull")
-    bounded.params["shape"] = ParamSpec(
-        lower=1.0, prior=PriorSpec(family="half_normal", hyper={"sigma": 2.0})
+@pytest.mark.parametrize("shape_lower", [0.0, 0.5, 1.0])
+def test_a_weibull_failure_at_time_zero_is_refused_whatever_the_shape_bound(
+    shape_lower,
+):
+    # The density at 0 is 0 for shape > 1 and infinite for shape < 1, so no
+    # shape bound makes this row usable: below 1 the target is +inf and every
+    # initial value is rejected.
+    spec = spec_for("weibull")
+    spec.params["shape"] = ParamSpec(
+        lower=shape_lower,
+        prior=PriorSpec(family="half_normal", hyper={"sigma": 2.0}),
     )
-    with pytest.raises(DataError, match="zero probability"):
-        validate_table(bounded, [{"time": 0, "failure": 1}])
+    with pytest.raises(DataError, match="time 0"):
+        validate_table(spec, [{"time": 0, "failure": 1}])
+    validate_table(spec, [{"time": 0, "failure": 0}])  # censored at 0 is fine
 
-    unbounded = spec_for("weibull")
-    unbounded.params["shape"] = ParamSpec(
-        lower=0.0, prior=PriorSpec(family="half_normal", hyper={"sigma": 2.0})
-    )
-    validate_table(unbounded, [{"time": 0, "failure": 1}])  # allowed
+
+@pytest.mark.parametrize(
+    "likelihood, row, column",
+    [
+        ("binomial", {"n": 3_000_000_000, "failures": 2}, "n"),
+        ("binomial", {"n": 3_000_000_000, "failures": 2_500_000_000}, "failures"),
+        ("bernoulli_geometric", {"n": 2**31, "failure": 0}, "n"),
+    ],
+)
+def test_counts_beyond_a_stan_int_are_refused(likelihood, row, column):
+    # Stan's int is 32-bit; a larger count used to reach CmdStan and fail there
+    # with "int variable contained non-int values".
+    with pytest.raises(DataError) as info:
+        validate_table(spec_for(likelihood), [row])
+    assert any(e.column == column for e in info.value.errors)
+
+
+def test_the_largest_stan_int_is_accepted():
+    validate_table(spec_for("binomial"), [{"n": 2**31 - 1, "failures": 1}])
 
 
 def test_reserved_columns_are_ignored_with_a_note_not_an_error():
