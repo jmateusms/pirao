@@ -25,8 +25,9 @@ import numpy as np
 import pytest
 from scipy import integrate, special, stats
 
+from pirao.core.data import CURVE_HEADROOM
 from pirao.core.examples import get_example
-from pirao.core.results import summarize
+from pirao.core.results import reliability_over_time, summarize
 from pirao.core.sample import run
 from pirao.core.spec import ModelSpec, ParamSpec, PriorSpec, SamplerConfig
 
@@ -143,6 +144,24 @@ def check_table(result, name: str, exact, label: str) -> None:
         )
 
 
+def check_curve(result, draws, survival, kind: str, horizon: float) -> None:
+    """Each point of the reliability curve is the mean of ``survival(draws, x)``.
+
+    The curve comes from the same Stan function as R at the missions, so this
+    checks that function is the survival function over the whole grid.
+    """
+    curve = reliability_over_time(result)
+    assert curve is not None and curve["kind"] == kind
+    grid = np.asarray([point["x"] for point in curve["points"]], dtype=float)
+    assert grid[-1] == pytest.approx(horizon)
+    if kind == "demands":
+        assert np.all(grid == np.round(grid))
+    expected = survival(draws[:, None], grid[None, :]).mean(axis=0)
+    np.testing.assert_allclose(
+        [point["mean"] for point in curve["points"]], expected, rtol=1e-8, atol=1e-10
+    )
+
+
 def gamma_reliability(shape: float, rate: float, t: float) -> float:
     # E[exp(-lambda t)] for lambda ~ Gamma(shape, rate): the Laplace transform.
     return (rate / (rate + t)) ** shape
@@ -215,6 +234,18 @@ def test_exponential_with_a_gamma_family_prior(prior, a, b):
         )
     check_table(result, "rate", exact, "table")
 
+    rate = np.asarray(result.fit.stan_variable("rate"), dtype=float)
+    reliability = np.asarray(result.fit.stan_variable("reliability"), dtype=float)
+    np.testing.assert_allclose(
+        reliability, np.exp(-rate[:, None] * [50.0, 200.0]), rtol=1e-8, atol=1e-12
+    )
+    check_curve(
+        result, rate, lambda r, t: np.exp(-r * t), "time", CURVE_HEADROOM * 200.0
+    )
+    # The table names each mission rather than a vector index.
+    index = summarize(result).table.index
+    assert {"reliability(t=50 h)", "reliability(t=200 h)"} <= set(index)
+
 
 @pytest.mark.slow
 def test_exponential_with_a_truncated_gamma_prior():
@@ -282,6 +313,54 @@ def test_binomial_with_a_truncated_beta_prior():
     check_draws(_by_chain(result, "prob"), exact, "binomial / truncated beta")
     want = exact.expect(lambda p: (1.0 - p) ** 20)
     check_reliability(result, None, want, "R(n=20)")
+
+
+# --------------------------------------------------------------------------
+# Bernoulli (censored geometric) likelihood
+
+GEOMETRIC_ROWS = [
+    {"device": "A", "n": 4, "failure": 1, "relevance": 1.0},
+    {"device": "B", "n": 12, "failure": 0, "relevance": 1.0},
+    {"device": "C", "n": 7, "failure": 1, "relevance": 0.5},
+    {"device": "D", "n": 30, "failure": 0, "relevance": 0.25},
+    {"device": "E", "n": 3, "failure": 1, "relevance": 1.0},
+]
+
+
+@pytest.mark.slow
+def test_bernoulli_geometric_with_a_beta_prior():
+    # Beta(a + B, b + A), A = sum w (n - f) survived demands, B = sum w f.
+    a, b, m = 2.0, 5.0, 3
+    survived = sum(r["relevance"] * (r["n"] - r["failure"]) for r in GEOMETRIC_ROWS)
+    failed = sum(r["relevance"] * r["failure"] for r in GEOMETRIC_ROWS)
+    exact = stats.beta(a + failed, b + survived)
+    spec = ModelSpec(
+        likelihood="bernoulli_geometric",
+        mission_demands=m,
+        params={
+            "prob": ParamSpec(prior=PriorSpec(family="beta", hyper={"a": a, "b": b}))
+        },
+    )
+    result = run(spec, GEOMETRIC_ROWS, SAMPLER)
+    check_draws(_by_chain(result, "prob"), exact, "bernoulli_geometric / beta")
+    check_reliability(
+        result, None, beta_reliability(a + failed, b + survived, m), f"R(n={m})"
+    )
+    check_table(result, "prob", exact, "table")
+
+    prob = np.asarray(result.fit.stan_variable("prob"), dtype=float)
+    reliability = np.asarray(result.fit.stan_variable("reliability"), dtype=float)
+    np.testing.assert_allclose(
+        reliability.ravel(), (1.0 - prob) ** m, rtol=1e-8, atol=1e-12
+    )
+    check_curve(
+        result,
+        prob,
+        lambda p, n: (1.0 - p) ** n,
+        "demands",
+        math.ceil(CURVE_HEADROOM * m),
+    )
+    assert not summarize(result).dropped_columns
 
 
 # --------------------------------------------------------------------------
