@@ -37,6 +37,11 @@ jobs:
       - name: Install
         run: pip install -e ".[api,export,dev]"
 
+      # ArviZ 0.x and 1.x lay their API out differently; keep both working.
+      - name: Hold ArviZ at 0.x on the oldest Python
+        if: matrix.python-version == '3.11'
+        run: pip install "arviz<1"
+
       - name: Lint
         run: ruff check src tests
 

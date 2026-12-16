@@ -243,3 +243,36 @@ def test_truncated_prior_is_the_truncated_distribution():
 
     assert draws.min() >= lo - 1e-9 and draws.max() <= hi + 1e-9
     _check_against(draws, Truncated(), "truncated beta prior")
+
+
+@pytest.mark.slow
+def test_non_finite_draws_are_left_out_of_the_mean_as_the_diagnostic_says():
+    """A Weibull mean life overflows to inf for shapes near 0 (see results.py)."""
+    spec = ModelSpec(
+        likelihood="weibull",
+        mission_times=[100.0],
+        prior_only=True,
+        params={
+            "shape": ParamSpec(
+                lower=0.0,
+                prior=PriorSpec(family="half_cauchy", hyper={"sigma": 0.5}),
+            ),
+            "scale": ParamSpec(
+                lower=0.0,
+                prior=PriorSpec(family="gamma", hyper={"shape": 2.0, "rate": 0.01}),
+            ),
+        },
+    )
+    sampler = SamplerConfig(chains=2, iter_warmup=500, iter_sampling=2000, seed=3)
+    result = run(spec, [], sampler)
+    mttf = np.asarray(result.fit.stan_variable("mttf"), dtype=float)
+    finite = mttf[np.isfinite(mttf)]
+    assert 0 < len(finite) < len(mttf), "the case needs some non-finite draws"
+
+    summary = summarize(result)
+    assert any(d.code == "partly_non_finite" for d in summary.diagnostics)
+    row = summary.table.loc["mttf"]
+    assert row["mean"] == pytest.approx(finite.mean(), rel=1e-9)
+    assert row["sd"] == pytest.approx(finite.std(ddof=1), rel=1e-9)
+    # The quantiles keep the overflowed draws: they are still the largest.
+    assert row["median"] == pytest.approx(np.median(mttf), rel=1e-9)

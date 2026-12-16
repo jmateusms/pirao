@@ -35,9 +35,9 @@ dependencies = [
     "numpy>=1.26",
     "pandas>=2.1",
     "scipy>=1.11",
-    # ArviZ 1.0 reorganised summary() (hdi_prob, stat_focus, column names);
-    # results.py is written against 0.x.
-    "arviz>=0.17,<1",
+    # Only from_cmdstanpy, to_netcdf and the array diagnostics (ess, rhat,
+    # mcse) are used, which agree between 0.x and 1.x.
+    "arviz>=0.17",
     "openpyxl>=3.1",
     # The local interface (`pirao gui`) is the main way in, so its server is
     # part of the base install, as farofa's and faultree's are.
