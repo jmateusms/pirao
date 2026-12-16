@@ -806,6 +806,8 @@ def test_the_pinned_cmdstan_suits_the_installed_cmdstanpy():
     pinned = tuple(int(v) for v in CMDSTAN_VERSION.split(".")[:2])
     if int(cmdstanpy.__version__.split(".")[0]) >= 2:
         assert pinned >= (2, 37)
+
+
 def test_the_command_line_reads_a_semicolon_csv(tmp_path):
     from pirao.cli import _read_rows
 
