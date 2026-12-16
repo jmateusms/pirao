@@ -238,3 +238,33 @@ def test_other_websites_cannot_read_the_api():
         headers={**evil, "Access-Control-Request-Method": "POST"},
     )
     assert "access-control-allow-origin" not in preflight.headers
+
+
+def _fake_toolchain(monkeypatch, cmdstanpy_version, cmdstan_version):
+    import cmdstanpy
+
+    monkeypatch.setattr(cmdstanpy, "__version__", cmdstanpy_version)
+    monkeypatch.setattr(cmdstanpy, "cmdstan_version", lambda: cmdstan_version)
+    monkeypatch.setattr(cmdstanpy, "cmdstan_path", lambda: "/opt/cmdstan")
+
+
+def test_health_hint_for_a_version_pair_does_not_say_install_stan(monkeypatch):
+    # CmdStan is present here; reinstalling it would not help.
+    _fake_toolchain(monkeypatch, "2.0.0", (2, 36))
+    body = client.get("/api/health").json()
+    assert body["ok"] is False
+    assert "2.37" in body["error"]
+    assert "cmdstanpy<2" in body["hint"]
+    assert "install-stan" not in body["hint"]
+
+
+def test_health_hint_for_a_missing_cmdstan_says_install_stan(monkeypatch):
+    import cmdstanpy
+
+    def missing():
+        raise ValueError("no CmdStan installation found")
+
+    monkeypatch.setattr(cmdstanpy, "cmdstan_version", missing)
+    body = client.get("/api/health").json()
+    assert body["ok"] is False
+    assert "pirao install-stan" in body["hint"]

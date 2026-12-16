@@ -46,7 +46,11 @@ _LAST_USED = ".last-used"
 
 
 class ToolchainError(RuntimeError):
-    """CmdStan is missing or unusable."""
+    """CmdStan is missing or unusable.  ``hint`` is the one-line remedy."""
+
+    def __init__(self, message: str, hint: str) -> None:
+        super().__init__(message)
+        self.hint = hint
 
 
 def default_cache_dir() -> Path:
@@ -75,7 +79,8 @@ def toolchain_fingerprint() -> dict[str, str]:
         import cmdstanpy
     except ImportError as exc:  # pragma: no cover - import guarded at call sites
         raise ToolchainError(
-            "cmdstanpy is not installed.  Install the backend requirements first."
+            "cmdstanpy is not installed.  Install the backend requirements first.",
+            hint="Install pirão with its requirements (`pip install pirao`).",
         ) from exc
 
     try:
@@ -85,7 +90,8 @@ def toolchain_fingerprint() -> dict[str, str]:
         raise ToolchainError(
             "CmdStan was not found.  Run `pirao install-stan` "
             "to install it, or set the CMDSTAN environment variable if it is "
-            "already installed elsewhere."
+            "already installed elsewhere.",
+            hint="Run `pirao install-stan` once (a few minutes; needs a C++ compiler).",
         ) from exc
 
     if (
@@ -97,7 +103,8 @@ def toolchain_fingerprint() -> dict[str, str]:
             f"cmdstanpy {cmdstanpy.__version__} needs CmdStan 2.37 or later, "
             f"and the one at {path} is {'.'.join(str(v) for v in version)}.  "
             'Install cmdstanpy below 2 (pip install "cmdstanpy<2"), which is '
-            "what pirão is tested with."
+            "what pirão is tested with.",
+            hint='Run `pip install "cmdstanpy<2"`, then restart pirão.',
         )
 
     return {

@@ -16,6 +16,8 @@
   CmdStan before 2.37, so with the pinned CmdStan 2.36 every run failed while
   the health check said the toolchain was fine. cmdstanpy is now kept below 2,
   and the health check reports such a pair as unusable.
+- The health check's hint follows the problem: for a cmdstanpy/CmdStan pair
+  that does not work together it no longer says to run `pirao install-stan`.
 
 ## 0.1.1 — 2026-10-08
 
