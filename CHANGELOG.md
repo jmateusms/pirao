@@ -12,6 +12,11 @@
   `docker compose run --rm -u root backend chown -R 10001:10001 /data`.
 - Packaging: the license is the SPDX expression `BSD-3-Clause`; the matching
   trove classifier is gone, as PEP 639 asks.
+- Data checks: a Weibull failure at time 0 is refused whatever the shape's
+  lower bound. Below a shape of 1 the density there is infinite, and such a
+  run failed in CmdStan with every initial value rejected. Counts above
+  2,147,483,647 (Stan's int) are refused with a message instead of failing
+  in CmdStan.
 
 ## 0.1.1 — 2026-10-08
 

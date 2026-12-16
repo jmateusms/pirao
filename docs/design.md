@@ -119,9 +119,10 @@ indexes `log_lik` by their rows.
 
 Every likelihood loop is guarded with `if (relevance[i] > 0)`: `0 × (-inf)` is
 NaN, which kills a chain, while `-inf` only rejects one proposal. Rules that
-depend on the specification are applied when the data are checked: a failure at
-time 0 has zero density when the shape is bounded at or above 1, and a failure
-on demand 0 is always rejected.
+depend on the data are applied when the data are checked: a failure at time 0
+is rejected for the Weibull, lognormal and gamma (the Weibull density there is 0
+for shape above 1 and infinite below it, so no shape bound rescues the row), a
+failure on demand 0 is always rejected, and counts must fit Stan's 32-bit int.
 
 The two Bernoulli models are separate, visible choices. The per-demand model
 says a unit failed *on* demand n; the binomial says it failed *somewhere* in n
