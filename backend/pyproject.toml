@@ -27,7 +27,9 @@ classifiers = [
 ]
 
 dependencies = [
-    "cmdstanpy>=1.2",
+    # cmdstanpy 2.0 refuses CmdStan before 2.37, and `pirao install-stan`
+    # pins 2.36.0 (install.py); lift both together.
+    "cmdstanpy>=1.2,<2",
     "jinja2>=3.1",
     "pydantic>=2.6",
     "numpy>=1.26",

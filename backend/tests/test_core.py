@@ -741,3 +741,47 @@ def test_an_odd_cache_limit_never_breaks_a_build(monkeypatch, raw, expected):
     monkeypatch.setenv("PIRAO_CACHE_MAX_MB", raw)
     default = DEFAULT_CACHE_MAX_MB * 1024 * 1024
     assert cache_max_bytes() == (default if expected == "default" else expected)
+
+
+# --------------------------------------------------------------------------
+# Toolchain versions (no toolchain needed: cmdstanpy's answers are faked)
+
+
+def _fake_toolchain(monkeypatch, cmdstanpy_version, cmdstan_version):
+    import cmdstanpy
+
+    monkeypatch.setattr(cmdstanpy, "__version__", cmdstanpy_version)
+    monkeypatch.setattr(cmdstanpy, "cmdstan_version", lambda: cmdstan_version)
+    monkeypatch.setattr(cmdstanpy, "cmdstan_path", lambda: "/opt/cmdstan")
+
+
+def test_cmdstanpy_2_with_an_older_cmdstan_is_reported_as_unusable(monkeypatch):
+    # cmdstanpy 2.0 refuses to load any model built by CmdStan before 2.37, so
+    # the health check must not call this toolchain usable.
+    from pirao.core.compile import ToolchainError, toolchain_fingerprint
+
+    _fake_toolchain(monkeypatch, "2.0.0", (2, 36))
+    with pytest.raises(ToolchainError, match="2.37"):
+        toolchain_fingerprint()
+
+
+@pytest.mark.parametrize(
+    "cmdstanpy_version, cmdstan_version",
+    [("1.3.2", (2, 36)), ("2.0.0", (2, 37)), ("2.1.0", (2, 38))],
+)
+def test_compatible_toolchains_pass(monkeypatch, cmdstanpy_version, cmdstan_version):
+    from pirao.core.compile import toolchain_fingerprint
+
+    _fake_toolchain(monkeypatch, cmdstanpy_version, cmdstan_version)
+    assert toolchain_fingerprint()["cmdstanpy_version"] == cmdstanpy_version
+
+
+def test_the_pinned_cmdstan_suits_the_installed_cmdstanpy():
+    # `pip install pirao` then `pirao install-stan` must give a working pair.
+    import cmdstanpy
+
+    from pirao.install import CMDSTAN_VERSION
+
+    pinned = tuple(int(v) for v in CMDSTAN_VERSION.split(".")[:2])
+    if int(cmdstanpy.__version__.split(".")[0]) >= 2:
+        assert pinned >= (2, 37)

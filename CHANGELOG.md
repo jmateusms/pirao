@@ -12,6 +12,10 @@
   `docker compose run --rm -u root backend chown -R 10001:10001 /data`.
 - Packaging: the license is the SPDX expression `BSD-3-Clause`; the matching
   trove classifier is gone, as PEP 639 asks.
+- A fresh install works again: cmdstanpy 2.0 (released after 0.1.1) refuses
+  CmdStan before 2.37, so with the pinned CmdStan 2.36 every run failed while
+  the health check said the toolchain was fine. cmdstanpy is now kept below 2,
+  and the health check reports such a pair as unusable.
 
 ## 0.1.1 — 2026-10-08
 

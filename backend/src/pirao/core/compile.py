@@ -83,10 +83,22 @@ def toolchain_fingerprint() -> dict[str, str]:
         path = cmdstanpy.cmdstan_path()
     except Exception as exc:
         raise ToolchainError(
-            "CmdStan was not found.  Run `python scripts/install_cmdstan.py` "
+            "CmdStan was not found.  Run `pirao install-stan` "
             "to install it, or set the CMDSTAN environment variable if it is "
             "already installed elsewhere."
         ) from exc
+
+    if (
+        version
+        and int(cmdstanpy.__version__.split(".")[0]) >= 2
+        and tuple(version) < (2, 37)
+    ):
+        raise ToolchainError(
+            f"cmdstanpy {cmdstanpy.__version__} needs CmdStan 2.37 or later, "
+            f"and the one at {path} is {'.'.join(str(v) for v in version)}.  "
+            'Install cmdstanpy below 2 (pip install "cmdstanpy<2"), which is '
+            "what pirão is tested with."
+        )
 
     return {
         "cmdstan_version": ".".join(str(v) for v in version) if version else "unknown",
