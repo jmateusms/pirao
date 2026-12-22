@@ -7,6 +7,7 @@
   --line: #d8d4cc;
   --accent: #1a4e80;
   --accent-fill: #e4e9eb;
+  --accent-hover: #15406a;
   --wine: #6d2e46;
   --warn-bg: #fdf6df;
   --warn-line: #e8b923;
@@ -628,6 +629,18 @@ button.primary {
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
+  transition-property: background-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+button.primary:hover {
+  background: var(--accent-hover);
+}
+
+button.primary:active:not(:disabled),
+.chip:active:not(:disabled) {
+  scale: 0.96;
 }
 
 button.primary:disabled {
@@ -646,9 +659,12 @@ button.primary:disabled {
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;
+  transition-property: background-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 
-.chip:hover {
+.chip:hover:not(:disabled) {
   background: var(--accent-fill);
 }
 
@@ -665,6 +681,11 @@ button.primary:disabled {
   padding: 0;
   cursor: pointer;
   text-decoration: underline;
+}
+
+.link:hover {
+  color: var(--accent-hover);
+  text-decoration-thickness: 2px;
 }
 
 .pill {
@@ -1013,6 +1034,10 @@ button.primary:disabled {
 
 .seg__option:last-child {
   border-radius: 0 5px 5px 0;
+}
+
+.seg__option:not(.seg__option--on):hover {
+  background: var(--accent-fill);
 }
 
 .seg__option--on {
