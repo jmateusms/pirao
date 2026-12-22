@@ -937,12 +937,13 @@ button.primary:disabled {
   animation: slide 1.4s ease-in-out infinite;
 }
 
+/* Percentages are of the bar, which is 35% of the track. */
 @keyframes slide {
-  0% {
-    margin-left: -35%;
+  from {
+    transform: translateX(-100%);
   }
-  100% {
-    margin-left: 100%;
+  to {
+    transform: translateX(286%);
   }
 }
 
@@ -1051,4 +1052,28 @@ button.primary:disabled {
 
 .seg__option--on:focus-visible {
   outline-color: #fff;
+}
+
+/* ---- reduced motion: the stage names and the message still tell the state ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  button.primary:active:not(:disabled),
+  .chip:active:not(:disabled) {
+    scale: none;
+  }
+
+  .stage--active .stage__mark {
+    animation: none;
+  }
+
+  .progress__bar {
+    transition: none;
+  }
+
+  /* Full and pale: a still bar at 35% would read as progress. */
+  .progress__bar--indeterminate {
+    width: 100%;
+    opacity: 0.35;
+    animation: none;
+  }
 }
