@@ -32,6 +32,8 @@
   warning said; before, the table showed an empty mean.
 - The health check's hint follows the problem: for a cmdstanpy/CmdStan pair
   that does not work together it no longer says to run `pirao install-stan`.
+- NetCDF export works with ArviZ 1.x: the `export` extra now installs
+  h5netcdf, which ArviZ 0.x used to bring and xarray needs to write NetCDF.
 
 ## 0.1.1 — 2026-10-08
 
