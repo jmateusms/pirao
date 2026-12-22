@@ -158,8 +158,7 @@ def get_health() -> dict[str, Any]:
             "ok": False,
             "version": __version__,
             "error": str(exc),
-            "hint": "Run `pirao install-stan` once (a few minutes; needs a C++ "
-            "compiler).",
+            "hint": exc.hint,
         }
 
 

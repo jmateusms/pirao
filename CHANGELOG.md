@@ -30,6 +30,8 @@
 - A quantity that is infinite in some draws (a Weibull mean life when the
   shape nears 0) now has a finite mean and sd from its other draws, as the
   warning said; before, the table showed an empty mean.
+- The health check's hint follows the problem: for a cmdstanpy/CmdStan pair
+  that does not work together it no longer says to run `pirao install-stan`.
 
 ## 0.1.1 — 2026-10-08
 
