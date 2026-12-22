@@ -725,6 +725,39 @@ button.primary:disabled {
   vertical-align: middle;
 }
 
+/* Small controls keep their size and take clicks a little beyond their edge. */
+.chip,
+.link,
+.seg__option,
+.segmented__option {
+  position: relative;
+}
+
+.chip::before,
+.link::before,
+.seg__option::before,
+.segmented__option::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+.link::before {
+  inset: -10px 0;
+}
+
+@media (pointer: coarse) {
+  .chip::before,
+  .seg__option::before,
+  .segmented__option::before {
+    inset: -8px 0;
+  }
+
+  .link::before {
+    inset: -12px 0;
+  }
+}
+
 /* ---- parameter cards ---- */
 
 .param {
