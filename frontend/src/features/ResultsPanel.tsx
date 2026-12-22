@@ -15,6 +15,7 @@ import type {
   SummaryRow,
 } from '../api/types'
 import { Plot } from '../components/Plot'
+import { SteadyLabel } from '../components/SteadyLabel'
 import { density2d, quantile, thin } from '../components/density'
 import { decimal, type Key, numberLocale, useI18n } from '../i18n'
 import {
@@ -125,7 +126,7 @@ export function ResultsPanel({ run, spec, validation, priorLabels }: Props) {
             className={`tab${view === name ? ' tab--active' : ''}`}
             onClick={() => setView(name)}
           >
-            {t(`view.${name}` as Key)}
+            <SteadyLabel text={t(`view.${name}` as Key)} />
           </button>
         ))}
       </nav>
@@ -722,7 +723,7 @@ function DiagnosticsView({
               aria-pressed={mode === name}
               onClick={() => setMode(name)}
             >
-              {t(`diag.${name}` as Key)}
+              <SteadyLabel text={t(`diag.${name}` as Key)} />
             </button>
           ))}
         </div>
@@ -1005,14 +1006,14 @@ function JointView({ posterior }: { posterior: Posterior }) {
             onClick={() => setMode('3d')}
             aria-pressed={mode === '3d'}
           >
-            {t('joint.3d')}
+            <SteadyLabel text={t('joint.3d')} />
           </button>
           <button
             className={`segmented__option${mode === '2d' ? ' segmented__option--on' : ''}`}
             onClick={() => setMode('2d')}
             aria-pressed={mode === '2d'}
           >
-            {t('joint.2d')}
+            <SteadyLabel text={t('joint.2d')} />
           </button>
         </div>
       </div>

@@ -12,6 +12,7 @@ import type {
   SamplerConfig,
   SpecValidation,
 } from './api/types'
+import { SteadyLabel } from './components/SteadyLabel'
 import { DataPanel } from './features/DataPanel'
 import { ModelPanel } from './features/ModelPanel'
 import { ResultsPanel } from './features/ResultsPanel'
@@ -330,7 +331,7 @@ export function App() {
                   }`}
                   onClick={() => setTab(name)}
                 >
-                  {t(`tab.${name}` as Key)}
+                  <SteadyLabel text={t(`tab.${name}` as Key)} />
                   {name === 'Data' && rows.length > 0 && (
                     <span className="tab__count">{rows.length}</span>
                   )}

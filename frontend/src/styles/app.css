@@ -518,6 +518,18 @@ body {
   vertical-align: middle;
 }
 
+.steady {
+  display: inline-grid;
+}
+
+.steady::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
 /* ---- layout ---- */
 
 .stack {
