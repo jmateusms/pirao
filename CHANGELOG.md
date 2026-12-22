@@ -38,6 +38,9 @@
   in `pirao.core.exact`, which the exact-posterior tests use too.
 - NetCDF export works with ArviZ 1.x: the `export` extra now installs
   h5netcdf, which ArviZ 0.x used to bring and xarray needs to write NetCDF.
+- Interface: keyboard focus is visible on the PT | EN switch and on the selected
+  chart view; the results fit a 390 px screen without scrolling the page
+  sideways; buttons react to hover and press; reduced motion is honoured.
 
 ## 0.1.1 — 2026-10-08
 
