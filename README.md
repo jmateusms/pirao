@@ -2,7 +2,7 @@
 
 [![DOI](https://zenodo.org/badge/DOI/10.5281/zenodo.23244045.svg)](https://doi.org/10.5281/zenodo.23244045)
 
-**P**robabilistic **I**nference for **R**eliability **A**nalysis from **O**bserved data —
+**P**robabilistic **I**nference for **R**eliability **A**nalysis from **O**bserved data,
 a sibling of [farofa](https://github.com/jmateusms/farofa) and
 [faultree](https://github.com/jmateusms/faultree). The package and the command are
 `pirao`; until 2026-10-08 they were called `relimcmc`, which still works as a command.
@@ -103,18 +103,18 @@ through farofa (unavailability with repair teams) into a 2-of-3 fault tree.
 
 ## What it covers
 
-**Likelihoods** — exponential, Weibull, lognormal, gamma (time to failure);
+Likelihoods: exponential, Weibull, lognormal, gamma (time to failure);
 per-demand Bernoulli and binomial (demand based).
 
-**Priors** — lognormal, normal, Student t, gamma, inverse gamma, exponential,
+Priors: lognormal, normal, Student t, gamma, inverse gamma, exponential,
 Weibull, beta, half-normal, half-Cauchy, uniform, flat, and Jeffreys.
 
 The two Bernoulli models are separate, user-visible choices rather than one
 model with two data layouts, because they answer different questions:
 
-- **per-demand** (`bernoulli_geometric`) — you know *when* the unit failed: it
+- per-demand (`bernoulli_geometric`): you know *when* the unit failed: it
   survived `n − 1` demands and failed on the `n`-th.
-- **binomial** — you only know it failed *somewhere* within `n` trials.
+- binomial: you only know it failed *somewhere* within `n` trials.
 
 Their posteriors genuinely differ, so which one you mean should not be inferred
 from which column you happened to fill in.
@@ -137,16 +137,16 @@ the exact posterior beside the MCMC estimate: mean, median, 90% interval and
 sd of the parameter and of reliability at each mission, with the difference.
 Bounds that cut into the posterior are honoured (by quadrature).
 
-The reliability curve is **R(t) across a range**, not a number at one instant:
-the posterior mean, the median, and a 90% band at every point of a grid that
-runs to 1.3 × the mission by default — set *Curve runs to* on the Model tab to
-change it. The mission itself is marked in red and can be switched off from the
-legend. Reliability is evaluated inside the Stan program by one function per
-likelihood, the same one the mission-time figure uses, so the number in the
-table and the curve drawn through it cannot disagree. Its grid travels as Stan
-`data`, so moving the horizon resamples but never recompiles.
+The reliability curve shows R(t) across a range: the posterior mean, the
+median, and a 90% band at every point of a grid that runs to 1.3 × the mission
+by default (set *Curve runs to* on the Model tab to change it). The mission
+itself is marked in red and can be switched off from the legend. Reliability is
+evaluated inside the Stan program by one function per likelihood, the same one
+the mission-time figure uses, so the number in the table and the curve drawn
+through it cannot disagree. Its grid travels as Stan `data`, so moving the
+horizon resamples but never recompiles.
 
-Reliability rows in the summary are named for the mission they answer for —
+Reliability rows in the summary are named for the mission they answer for:
 `reliability(t=500 h)`, not `reliability[0]`.
 
 ## Data format
@@ -171,12 +171,12 @@ A3,45.2,1,0.8
 | `relevance` | all | weight in `[0, 1]`; optional, defaults to `1` |
 
 Download a template for the selected model as CSV or Excel, fill it in, and
-upload it — or paste a block straight from a spreadsheet into the grid.
+upload it, or paste a block straight from a spreadsheet into the grid.
 A CSV may use commas with decimal points or, as Excel writes it in a
 Portuguese locale, semicolons with decimal commas.
 
 `relevance` below 1 down-weights partly-relevant data. This makes the result a
-**fractional (pseudo-)posterior** rather than an ordinary Bayesian one:
+fractional (pseudo-)posterior rather than an ordinary Bayesian one:
 intervals widen, which is the intent, but they carry no calibration guarantee.
 The tool labels results accordingly and reports the effective number of
 observations.
@@ -213,15 +213,15 @@ print(summarize(run(spec, rows)).table)
 ## Three things worth knowing
 
 **Your bounds change your prior, and the tool says so.** A `lognormal(2, 1)`
-prior has median 7.4 — but bounded to `[0, 1]` it keeps 2.3% of its mass and
+prior has median 7.4, but bounded to `[0, 1]` it keeps 2.3% of its mass and
 has median 0.76. That is a different prior from the one you asked for. The
 model panel plots the *truncated* density, states the interval actually in
-force, and warns when the bounds discard more than 1% of the prior. This is not
-hypothetical: it is what the original exponential model did silently.
+force, and warns when the bounds discard more than 1% of the prior. The
+original exponential model cut its prior this way without saying so.
 
 **The wait is compilation, not sampling.** These models sample in
 milliseconds; compiling one takes ten seconds or so. So bound and
-hyperparameter *values* are Stan `data`, never source literals — changing a
+hyperparameter *values* are Stan `data`, never source literals: changing a
 number reuses the compiled binary, and only a structural change (a different
 prior family, or a bound crossing the prior's support) triggers a rebuild. The
 cache key includes the CmdStan and stanc versions, because a binary built by a
@@ -230,14 +230,14 @@ binaries and then drops the least recently used; set `PIRAO_CACHE_MAX_MB` to
 change that (`0` means no limit).
 
 **Improper priors are refused, not warned about.** A flat or Jeffreys prior
-with only one finite bound can give an improper posterior — and Stan will not
+with only one finite bound can give an improper posterior, and Stan will not
 tell you: R-hat stays at 1.00 with no divergences while the estimate runs off
 to infinity. Both bounds are required.
 
 ## Reproducing a run
 
 Every finished run offers a `.zip` holding the specification, the data, the
-sampler settings **including the resolved seed**, the generated Stan program,
+sampler settings including the resolved seed, the generated Stan program,
 and the CmdStan/stanc versions that compiled it. Without the toolchain
 versions, "reproducible" would not be true.
 
@@ -257,7 +257,7 @@ the slow ones, with a cached CmdStan, on pull requests that touch the backend,
 on `main` and weekly (`.github/workflows/slow.yml`).
 
 Two of these models have posteriors with closed forms that survive the
-relevance weighting — Bernoulli with a Beta prior gives `Beta(a + B, b + A)`,
+relevance weighting: Bernoulli with a Beta prior gives `Beta(a + B, b + A)`,
 exponential with a Gamma prior gives `Gamma(a + W, b + S)`. Those are used as
 end-to-end oracles: they check the whole chain, from specification through code
 generation, compilation and sampling, against arithmetic rather than against a
