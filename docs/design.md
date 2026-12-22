@@ -246,7 +246,7 @@ differ by a factor of two at the lower end.
 | | Risk | Mitigation |
 |---|---|---|
 | R1 | CmdStan needs a C++ toolchain, which a locked-down Windows laptop may not have. | Docker as the "one command" path; the native path checks the toolchain at start and says what is missing. |
-| R2 | Silent wrong answers from argument order or data keys: both compile, sample and report R-hat 1.00. | `stan_arg_order` in the registry with a test, a contract test between the data block and the data dictionary, and the conjugate oracles. Not yet: golden source files and a parameter-recovery test on simulated Weibull data. |
+| R2 | Silent wrong answers from argument order or data keys: both compile, sample and report R-hat 1.00. | `stan_arg_order` in the registry with a test, a contract test between the data block and the data dictionary, the conjugate oracles, reference Stan programs compared byte for byte (`tests/reference_stan`), stanc on every pair, and parameter recovery on simulated censored Weibull, gamma and lognormal data. |
 | R3 | Improper posteriors that look converged. | The `is_proper` hard block and prior-only runs. Not yet: a warning when Σ relevance is small next to the number of parameters. |
 | R4 | Stale compiled binaries after a toolchain upgrade. | The toolchain is part of the cache key. |
 | R5 | Cache growth: each binary is 10 to 40 MB. | A size-capped cache: past `PIRAO_CACHE_MAX_MB` (2048 by default, `0` for no limit) the least recently used binaries go, except those used in the last 15 minutes or being built. |
