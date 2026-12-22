@@ -270,4 +270,4 @@ If you use pirão in academic work, please cite it: GitHub's **Cite this reposit
 ## Licence
 
 BSD 3-Clause (see `LICENSE`). Stan and CmdStan are BSD-3-Clause and are not redistributed here;
-`scripts/install_cmdstan.py` fetches CmdStan at install time.
+`backend/scripts/install_cmdstan.py` fetches CmdStan at install time.
