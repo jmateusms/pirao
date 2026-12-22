@@ -42,6 +42,22 @@ jobs:
         if: matrix.python-version == '3.11'
         run: pip install "arviz<1"
 
+      # The standalone compiler front end only (no CmdStan build), pinned to the
+      # version install-stan uses.  tests/test_stanc.py compiles every
+      # likelihood x prior pair and reference program with it;
+      # PIRAO_REQUIRE_STANC makes a missing binary a failure here, not a skip.
+      - name: Install stanc
+        env:
+          STANC_VERSION: "2.36.0"
+          STANC_SHA256: 1e1da91ad6b0ea9d75fd656403836e91075563b86923ba3875ebff132263b63e
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/stanc" \
+            "https://github.com/stan-dev/stanc3/releases/download/v${STANC_VERSION}/linux-stanc"
+          echo "${STANC_SHA256}  $RUNNER_TEMP/stanc" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/stanc"
+          echo "STANC=$RUNNER_TEMP/stanc" >> "$GITHUB_ENV"
+          echo "PIRAO_REQUIRE_STANC=1" >> "$GITHUB_ENV"
+
       - name: Lint
         run: ruff check src tests
 
@@ -52,7 +68,7 @@ jobs:
       # real Stan programs, which needs a CmdStan build this job does not have.
       # Everything else -- the compatibility rules, the bound intersection, the
       # data contract, code generation and the API surface -- runs here, and
-      # runs without a toolchain.
+      # runs without a toolchain.  slow.yml runs the slow tier.
       - name: Tests
         run: pytest -q -m "not slow"
 
