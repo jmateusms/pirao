@@ -109,8 +109,8 @@ SAMPLER_HELP: dict[str, str] = {
     ),
     "adapt_delta": (
         "Target acceptance rate during warmup.  Raising it toward 0.99 makes "
-        "the sampler take smaller, more careful steps -- the standard remedy "
-        "for divergence warnings, at the cost of speed."
+        "the sampler take smaller, more careful steps (the standard remedy "
+        "for divergence warnings), at the cost of speed."
     ),
     "max_treedepth": (
         "Ceiling on how far the sampler may explore in a single draw.  If the "

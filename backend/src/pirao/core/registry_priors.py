@@ -172,7 +172,7 @@ PRIORS: dict[str, PriorFamily] = {
         ),
         supp_lo=-INF,
         supp_hi=INF,
-        notes="Argument order is (nu, mu, sigma) -- degrees of freedom FIRST.",
+        notes="Argument order is (nu, mu, sigma): degrees of freedom FIRST.",
     ),
     "gamma": PriorFamily(
         id="gamma",
@@ -225,7 +225,7 @@ PRIORS: dict[str, PriorFamily] = {
         ),
         supp_lo=0.0,
         supp_hi=INF,
-        notes="Shape first, then scale -- the same ordering as the likelihood.",
+        notes="Shape first, then scale: the same ordering as the likelihood.",
     ),
     "beta": PriorFamily(
         id="beta",

@@ -321,7 +321,7 @@ def resolve(spec: ModelSpec) -> ResolvedModel:
                 f"{pdef.name}: the {family.label} prior does not integrate to "
                 f"a finite value on an unbounded range, so it needs BOTH a "
                 f"lower and an upper bound.  Without them the posterior can be "
-                f"improper, and the sampler will not warn you -- R-hat stays "
+                f"improper, and the sampler will not warn you: R-hat stays "
                 f"near 1 while the estimate runs off to infinity."
             )
             continue

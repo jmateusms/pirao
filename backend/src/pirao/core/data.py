@@ -162,7 +162,7 @@ def validate_table(
                 None,
                 "Both 'failure' and 'failures' are present.  Use 'failure' "
                 "(0 or 1 per specimen) for the per-demand model, or "
-                "'failures' (a count per group) for the binomial -- not both.",
+                "'failures' (a count per group) for the binomial, not both.",
             )
         )
 
@@ -339,9 +339,9 @@ def _advisories(lik: LikelihoodDef, rows: list[dict[str, Any]]) -> list[str]:
         failures = sum(r.get("failure", 0) for r in rows)
         if failures == 0:
             notes.append(
-                "Every row is censored -- no failure was observed.  The model "
-                "still runs and the result is valid, but with no observed "
-                "failure the answer will lean heavily on your prior."
+                "Every row is censored: no failure was observed.  The model "
+                "still runs and the result is valid, but the answer will lean "
+                "heavily on your prior."
             )
         elif failures == len(rows):
             notes.append(
@@ -355,9 +355,9 @@ def _advisories(lik: LikelihoodDef, rows: list[dict[str, Any]]) -> list[str]:
     if duplicates:
         sample = ", ".join(sorted(duplicates)[:3])
         notes.append(
-            f"Some device labels repeat ({sample}).  That is allowed -- each "
-            f"row is still treated as an independent observation -- but check "
-            f"it is what you meant."
+            f"Some device labels repeat ({sample}).  That is allowed, and "
+            f"each row is still treated as an independent observation, but "
+            f"check it is what you meant."
         )
 
     effective = sum(r["relevance"] for r in rows)

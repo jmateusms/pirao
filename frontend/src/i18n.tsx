@@ -80,8 +80,8 @@ const STRINGS = {
   },
   'model.timeUnit': { en: 'Time unit', pt: 'Unidade de tempo' },
   'model.timeUnitHelp': {
-    en: 'Printed on every plot and export. It matters: weighting by relevance is not invariant to the unit.',
-    pt: 'Aparece em todos os gráficos e exportações. Ela importa: a ponderação por relevância depende da unidade.',
+    en: 'Printed on every plot and export. The choice affects results weighted by relevance, which are not invariant to the unit.',
+    pt: 'Aparece em todos os gráficos e exportações. A escolha afeta resultados ponderados por relevância, que dependem da unidade.',
   },
   'model.curveTo': { en: 'Curve runs to', pt: 'Curva vai até' },
   'model.auto': { en: 'auto', pt: 'auto' },
@@ -142,7 +142,7 @@ const STRINGS = {
   // ---- sampler
   'sampler.title': { en: 'Sampling', pt: 'Amostragem' },
   'sampler.intro': {
-    en: 'The defaults suit these models. Change them if the run reports a problem — each setting below says which problem it addresses.',
+    en: 'The defaults suit these models. Change them if the run reports a problem; each setting below says which problem it addresses.',
     pt: 'Os valores padrão servem para estes modelos. Mude-os se a rodada apontar um problema; cada ajuste abaixo diz qual problema resolve.',
   },
   'sampler.chains': { en: 'Chains', pt: 'Cadeias' },
@@ -358,7 +358,7 @@ const STRINGS = {
     pt: 'Amostras insuficientes para estimar uma densidade.',
   },
   'joint.caption': {
-    en: 'A ridge running diagonally means the data cannot tell these two apart — only their combination is pinned down.',
+    en: 'A ridge running diagonally means the data cannot tell these two apart: only their combination is pinned down.',
     pt: 'Uma crista na diagonal indica que os dados não separam os dois: só a combinação deles fica determinada.',
   },
   'joint.rotate': {
