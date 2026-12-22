@@ -196,7 +196,7 @@ body {
   border-right: 1px solid var(--line);
 }
 
-.side__tabs {
+.side .side__tabs {
   flex: none;
   margin: 0;
   padding: 0 12px;
@@ -569,6 +569,10 @@ body {
   flex-wrap: wrap;
 }
 
+.card > :last-child {
+  margin-bottom: 0;
+}
+
 .card h2 {
   font-size: 17px;
   margin: 0 0 2px;
@@ -627,6 +631,11 @@ body {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 6px;
+  max-width: 340px;
+}
+
+.field--check > span {
+  flex: 1;
 }
 
 .field--check input {
