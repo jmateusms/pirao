@@ -26,7 +26,6 @@
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
-  overflow: hidden;
 }
 
 .segmented__option {
@@ -39,7 +38,15 @@
   cursor: pointer;
 }
 
-.segmented__option:hover {
+.segmented__option:first-child {
+  border-radius: 999px 0 0 999px;
+}
+
+.segmented__option:last-child {
+  border-radius: 0 999px 999px 0;
+}
+
+.segmented__option:not(.segmented__option--on):hover {
   color: var(--ink);
 }
 
@@ -51,7 +58,11 @@
 
 .segmented__option:focus-visible {
   outline: 2px solid var(--accent);
-  outline-offset: -2px;
+  outline-offset: -3px;
+}
+
+.segmented__option--on:focus-visible {
+  outline-color: #fff;
 }
 
 /* Plotly draws its own hover layer; keep the drag cursor honest on 3D scenes. */

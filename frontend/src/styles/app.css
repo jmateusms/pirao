@@ -7,6 +7,7 @@
   --line: #d8d4cc;
   --accent: #1a4e80;
   --accent-fill: #e4e9eb;
+  --accent-hover: #15406a;
   --wine: #6d2e46;
   --warn-bg: #fdf6df;
   --warn-line: #e8b923;
@@ -23,6 +24,24 @@
 
 * {
   box-sizing: border-box;
+}
+
+html {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+h1,
+h2,
+h3 {
+  text-wrap: balance;
+}
+
+p,
+li,
+small,
+.banner {
+  text-wrap: pretty;
 }
 
 body {
@@ -177,7 +196,7 @@ body {
   border-right: 1px solid var(--line);
 }
 
-.side__tabs {
+.side .side__tabs {
   flex: none;
   margin: 0;
   padding: 0 12px;
@@ -269,6 +288,16 @@ body {
   }
   .splitter {
     display: none;
+  }
+}
+
+/* The four result tabs fit on one line, and both panes share a left edge. */
+@media (max-width: 480px) {
+  .main {
+    padding-inline: 14px;
+  }
+  .tabs--sub .tab {
+    padding-inline: 4px;
   }
 }
 
@@ -499,6 +528,18 @@ body {
   vertical-align: middle;
 }
 
+.steady {
+  display: inline-grid;
+}
+
+.steady::after {
+  content: attr(data-label);
+  height: 0;
+  overflow: hidden;
+  visibility: hidden;
+  font-weight: 600;
+}
+
 /* ---- layout ---- */
 
 .stack {
@@ -515,7 +556,8 @@ body {
 
 .row {
   display: flex;
-  gap: 8px;
+  flex-wrap: wrap;
+  gap: 12px 8px;
   align-items: center;
 }
 
@@ -548,6 +590,10 @@ body {
   justify-content: space-between;
   gap: 16px;
   flex-wrap: wrap;
+}
+
+.card > :last-child {
+  margin-bottom: 0;
 }
 
 .card h2 {
@@ -608,6 +654,11 @@ body {
   align-items: flex-start;
   flex-wrap: wrap;
   gap: 6px;
+  max-width: 340px;
+}
+
+.field--check > span {
+  flex: 1;
 }
 
 .field--check input {
@@ -626,8 +677,21 @@ button.primary {
   padding: 9px 18px;
   font: inherit;
   font-weight: 600;
+  min-height: 40px;
   cursor: pointer;
   white-space: nowrap;
+  transition-property: background-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
+}
+
+button.primary:hover {
+  background: var(--accent-hover);
+}
+
+button.primary:active:not(:disabled),
+.chip:active:not(:disabled) {
+  scale: 0.96;
 }
 
 button.primary:disabled {
@@ -643,12 +707,16 @@ button.primary:disabled {
   padding: 5px 12px;
   font: inherit;
   font-size: 13px;
+  white-space: nowrap;
   color: var(--ink);
   text-decoration: none;
   cursor: pointer;
+  transition-property: background-color, scale;
+  transition-duration: 150ms;
+  transition-timing-function: ease-out;
 }
 
-.chip:hover {
+.chip:hover:not(:disabled) {
   background: var(--accent-fill);
 }
 
@@ -667,6 +735,11 @@ button.primary:disabled {
   text-decoration: underline;
 }
 
+.link:hover {
+  color: var(--accent-hover);
+  text-decoration-thickness: 2px;
+}
+
 .pill {
   font-size: 12px;
   font-weight: 500;
@@ -675,6 +748,48 @@ button.primary:disabled {
   padding: 2px 9px;
   color: var(--muted);
   vertical-align: middle;
+}
+
+/* Small controls keep their size and take clicks a little beyond their edge. */
+.chip,
+.link,
+.seg__option,
+.segmented__option {
+  position: relative;
+}
+
+.chip::before,
+.link::before,
+.seg__option::before,
+.segmented__option::before {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+
+.link::before {
+  inset: -10px 0;
+}
+
+@media (pointer: coarse) {
+  button.primary,
+  .tab {
+    min-height: 44px;
+  }
+
+  .row {
+    row-gap: 16px;
+  }
+
+  .chip::before,
+  .seg__option::before,
+  .segmented__option::before {
+    inset: -8px 0;
+  }
+
+  .link::before {
+    inset: -12px 0;
+  }
 }
 
 /* ---- parameter cards ---- */
@@ -916,12 +1031,13 @@ button.primary:disabled {
   animation: slide 1.4s ease-in-out infinite;
 }
 
+/* Percentages are of the bar, which is 35% of the track. */
 @keyframes slide {
-  0% {
-    margin-left: -35%;
+  from {
+    transform: translateX(-100%);
   }
-  100% {
-    margin-left: 100%;
+  to {
+    transform: translateX(286%);
   }
 }
 
@@ -994,7 +1110,6 @@ button.primary:disabled {
   display: inline-flex;
   border: 1px solid var(--accent);
   border-radius: 6px;
-  overflow: hidden;
 }
 
 .seg__option {
@@ -1008,7 +1123,51 @@ button.primary:disabled {
   cursor: pointer;
 }
 
+.seg__option:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.seg__option:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
+.seg__option:not(.seg__option--on):hover {
+  background: var(--accent-fill);
+}
+
 .seg__option--on {
   background: var(--accent);
   color: #fff;
+}
+
+.seg__option:focus-visible {
+  outline-offset: -3px;
+}
+
+.seg__option--on:focus-visible {
+  outline-color: #fff;
+}
+
+/* ---- reduced motion: the stage names and the message still tell the state ---- */
+
+@media (prefers-reduced-motion: reduce) {
+  button.primary:active:not(:disabled),
+  .chip:active:not(:disabled) {
+    scale: none;
+  }
+
+  .stage--active .stage__mark {
+    animation: none;
+  }
+
+  .progress__bar {
+    transition: none;
+  }
+
+  /* Full and pale: a still bar at 35% would read as progress. */
+  .progress__bar--indeterminate {
+    width: 100%;
+    opacity: 0.35;
+    animation: none;
+  }
 }

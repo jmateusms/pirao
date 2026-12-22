@@ -336,7 +336,7 @@ def _sampler_diagnostics(result: RunResult, table: pd.DataFrame) -> list[Diagnos
                 severity="note",
                 message=(f"{saturated} of {total} draws hit the maximum tree depth."),
                 advice=(
-                    "The sampler was cut short rather than led astray -- this "
+                    "The sampler was cut short rather than led astray: this "
                     "costs efficiency, not correctness.  Raise 'max_treedepth' "
                     "to 12-15 if the effective sample size is low."
                 ),

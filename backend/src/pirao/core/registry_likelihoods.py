@@ -258,7 +258,7 @@ LIKELIHOODS: dict[str, LikelihoodDef] = {
         description=(
             "Aggregated demand data: each row is a group of n trials with a "
             "count of failures among them.  A different likelihood from the "
-            "per-demand geometric, not a different data layout for it -- the "
+            "per-demand geometric, not a different data layout for it: the "
             "posteriors genuinely differ."
         ),
     ),
