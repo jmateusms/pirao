@@ -245,6 +245,10 @@ cd frontend && npm run typecheck
 it finds one (`STANC`, `PATH`, or the CmdStan cmdstanpy uses), and skips
 otherwise.
 
+CI runs the fast tests on every pull request (`.github/workflows/ci.yml`) and
+the slow ones, with a cached CmdStan, on pull requests that touch the backend,
+on `main` and weekly (`.github/workflows/slow.yml`).
+
 Two of these models have posteriors with closed forms that survive the
 relevance weighting — Bernoulli with a Beta prior gives `Beta(a + B, b + A)`,
 exponential with a Gamma prior gives `Gamma(a + W, b + S)`. Those are used as

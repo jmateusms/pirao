@@ -68,7 +68,7 @@ jobs:
       # real Stan programs, which needs a CmdStan build this job does not have.
       # Everything else -- the compatibility rules, the bound intersection, the
       # data contract, code generation and the API surface -- runs here, and
-      # runs without a toolchain.
+      # runs without a toolchain.  slow.yml runs the slow tier.
       - name: Tests
         run: pytest -q -m "not slow"
 

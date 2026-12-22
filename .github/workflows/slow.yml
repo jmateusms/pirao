@@ -1,0 +1,100 @@
+name: Slow tests
+
+# The `slow` marker: tests that compile and sample real Stan programs, which the
+# CI workflow skips. With CmdStan and the compiled models cached they take about
+# a minute, so they also run on pull requests that touch the backend; the
+# weekly run catches a dependency release that breaks sampling.
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - ".github/workflows/slow.yml"
+  push:
+    branches: [main]
+  schedule:
+    - cron: "23 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  slow:
+    name: Backend (slow tests, CmdStan, Python 3.13)
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: backend/pyproject.toml
+
+      - name: Install
+        run: pip install -e ".[api,export,dev]"
+
+      # The CmdStan version comes from the pin `pirao install-stan` uses, so the
+      # cache follows it. ImageOS (ubuntu24, ...) changes with the compiler.
+      - name: Toolchain
+        id: toolchain
+        run: |
+          version=$(python -c "from pirao.install import CMDSTAN_VERSION; print(CMDSTAN_VERSION)")
+          echo "cmdstan=$version" >> "$GITHUB_OUTPUT"
+          echo "image=${ImageOS:-local}" >> "$GITHUB_OUTPUT"
+          echo "CMDSTAN=$RUNNER_TEMP/cmdstan/cmdstan-$version" >> "$GITHUB_ENV"
+          echo "PIRAO_CACHE_DIR=$RUNNER_TEMP/pirao-models" >> "$GITHUB_ENV"
+          echo "PIRAO_CACHE_MAX_MB=512" >> "$GITHUB_ENV"
+
+      - name: Cache CmdStan
+        id: cmdstan-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/cmdstan
+          key: cmdstan-${{ steps.toolchain.outputs.cmdstan }}-${{ runner.os }}-${{ steps.toolchain.outputs.image }}
+
+      - name: Install CmdStan
+        if: steps.cmdstan-cache.outputs.cache-hit != 'true'
+        run: |
+          python - <<'PY'
+          import os
+
+          from cmdstanpy import install_cmdstan
+
+          from pirao.install import CMDSTAN_VERSION
+
+          ok = install_cmdstan(
+              version=CMDSTAN_VERSION,
+              dir=os.path.join(os.environ["RUNNER_TEMP"], "cmdstan"),
+              cores=4,
+          )
+          raise SystemExit(0 if ok else 1)
+          PY
+
+      # Binaries are keyed inside the cache by source and toolchain, so a
+      # restored older set is safe: what no longer matches is rebuilt, and
+      # PIRAO_CACHE_MAX_MB evicts the least recently used.
+      - name: Cache compiled models
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ${{ runner.temp }}/pirao-models
+          key: pirao-models-${{ steps.toolchain.outputs.cmdstan }}-${{ runner.os }}-${{ steps.toolchain.outputs.image }}-${{ hashFiles('backend/src/pirao/core/**/*.py', 'backend/src/pirao/core/templates/**', 'backend/src/pirao/examples/**', 'backend/tests/*.py') }}
+          restore-keys: |
+            pirao-models-${{ steps.toolchain.outputs.cmdstan }}-${{ runner.os }}-${{ steps.toolchain.outputs.image }}-
+
+      # Fails here, with the reason, if CmdStan is missing or does not suit cmdstanpy.
+      - name: Check the toolchain
+        run: python -c "from pirao.core.compile import toolchain_fingerprint as f; print(f())"
+
+      - name: Slow tests
+        run: pytest -q -m slow
