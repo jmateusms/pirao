@@ -994,7 +994,6 @@ button.primary:disabled {
   display: inline-flex;
   border: 1px solid var(--accent);
   border-radius: 6px;
-  overflow: hidden;
 }
 
 .seg__option {
@@ -1008,7 +1007,23 @@ button.primary:disabled {
   cursor: pointer;
 }
 
+.seg__option:first-child {
+  border-radius: 5px 0 0 5px;
+}
+
+.seg__option:last-child {
+  border-radius: 0 5px 5px 0;
+}
+
 .seg__option--on {
   background: var(--accent);
   color: #fff;
+}
+
+.seg__option:focus-visible {
+  outline-offset: -3px;
+}
+
+.seg__option--on:focus-visible {
+  outline-color: #fff;
 }
