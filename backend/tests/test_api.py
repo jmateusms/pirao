@@ -198,6 +198,27 @@ def test_a_run_completes_and_exposes_its_artifacts():
     assert "reliability(t=100 h)" in names
     assert not any(name.startswith("reliability[") for name in names)
 
+    # Exponential with a gamma prior is conjugate: Gamma(2 + W, 100 + S), with
+    # W = 1 + 0.8 weighted failures and S = 120 + 300 + 0.8 * 45 exposure.
+    exact = state["summary"]["exact"]
+    assert (exact["parameter"], exact["family"]) == ("rate", "gamma")
+    assert (exact["a"], exact["b"]) == pytest.approx((3.8, 556.0))
+    assert exact["lower"] is None and exact["upper"] is None
+    by_quantity = {row["quantity"]: row for row in exact["rows"]}
+    assert list(by_quantity) == ["rate", "reliability(t=100 h)"]
+    assert by_quantity["rate"]["exact"]["mean"] == pytest.approx(3.8 / 556.0)
+    r100 = by_quantity["reliability(t=100 h)"]["exact"]
+    assert r100["mean"] == pytest.approx((556.0 / 656.0) ** 3.8)
+    assert r100["q05"] < r100["median"] < r100["q95"]
+    table = {row["parameter"]: row for row in state["summary"]["table"]}
+    for quantity, row in by_quantity.items():
+        sampled = table[quantity]
+        assert row["mcmc"] == {k: sampled[k] for k in row["mcmc"]}
+        assert set(row["mcmc"]) == {"mean", "sd", "q05", "median", "q95"}
+        # Monte Carlo error only: within 4 standard errors of the mean.
+        error = sampled["sd"] / sampled["ess_bulk"] ** 0.5
+        assert abs(row["mcmc"]["mean"] - row["exact"]["mean"]) < 4 * error
+
     over_time = state["summary"]["reliability_over_time"]
     assert over_time["kind"] == "time"
     assert over_time["mission"] == [100.0]

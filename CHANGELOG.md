@@ -32,6 +32,10 @@
   warning said; before, the table showed an empty mean.
 - The health check's hint follows the problem: for a cmdstanpy/CmdStan pair
   that does not work together it no longer says to run `pirao install-stan`.
+- Results, Table tab: for conjugate models, the exact posterior beside the
+  MCMC estimate (mean, median, 90% interval, sd, and the difference), for
+  the parameter and for reliability at each mission. The closed forms are
+  in `pirao.core.exact`, which the exact-posterior tests use too.
 
 ## 0.1.1 — 2026-10-08
 
