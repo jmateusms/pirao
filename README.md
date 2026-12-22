@@ -241,6 +241,10 @@ cd backend && python -m pytest          # add -m "not slow" to skip sampling
 cd frontend && npm run typecheck
 ```
 
+`tests/test_stanc.py` runs `stanc` on every program the registries allow when
+it finds one (`STANC`, `PATH`, or the CmdStan cmdstanpy uses), and skips
+otherwise.
+
 Two of these models have posteriors with closed forms that survive the
 relevance weighting — Bernoulli with a Beta prior gives `Beta(a + B, b + A)`,
 exponential with a Gamma prior gives `Gamma(a + W, b + S)`. Those are used as
