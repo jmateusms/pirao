@@ -1,4 +1,4 @@
-"""Reference Stan programs, the data contract per program, and stanc on each.
+"""Reference Stan programs and the data contract per program.
 
 One reference program per (likelihood, prior family) pair the registries allow,
 on the first parameter that family fits, plus a few truncated variants.  The
@@ -8,14 +8,13 @@ deliberate change, rewrite the references with
 
     PIRAO_UPDATE_REFERENCE=1 pytest tests/test_reference_stan.py
 
-and read the diff.
+and read the diff.  ``test_stanc.py`` compiles each of them.
 """
 
 from __future__ import annotations
 
 import os
 import re
-import subprocess
 from pathlib import Path
 
 import pytest
@@ -197,24 +196,3 @@ def test_the_data_dict_fits_the_data_block(name):
             assert isinstance(value, list), f"{var}: not an array"
             assert len(value) == data[size], f"{var}: length != {size}"
             assert all(check(v) for v in value), f"{var}: not all {stan_type}"
-
-
-# --------------------------------------------------------------------------
-# stanc accepts every reference program
-
-
-@pytest.mark.slow
-@pytest.mark.parametrize("name", sorted(CASES))
-def test_stanc_accepts_the_reference(name, tmp_path):
-    from cmdstanpy import cmdstan_path
-
-    stanc = Path(cmdstan_path()) / "bin" / "stanc"
-    out = tmp_path / f"{name}.hpp"
-    completed = subprocess.run(
-        [str(stanc), str(REFERENCE_DIR / f"{name}.stan"), f"--o={out}"],
-        capture_output=True,
-        text=True,
-        timeout=60,
-    )
-    assert completed.returncode == 0, completed.stderr
-    assert "Warning" not in completed.stderr, completed.stderr
