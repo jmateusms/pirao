@@ -54,7 +54,9 @@ Issues = "https://github.com/jmateusms/pirao/issues"
 [project.optional-dependencies]
 # Kept for existing commands (`pip install -e ".[api]"`); now part of the base.
 api = ["fastapi>=0.110", "uvicorn[standard]>=0.29", "python-multipart>=0.0.9"]
-export = ["pyarrow>=15"]
+# ArviZ 0.x pulled in h5netcdf; 1.x does not, and xarray needs it (or netCDF4)
+# to write NetCDF.
+export = ["pyarrow>=15", "h5netcdf[h5py]>=1.0"]
 # httpx2 backs starlette's TestClient; without it test_api.py cannot even be
 # collected.  Current starlette requires httpx2 specifically and only accepts
 # the older httpx with a deprecation warning.
