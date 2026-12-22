@@ -17,6 +17,7 @@ carries the action that follows from it.
 
 from __future__ import annotations
 
+import math
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -116,33 +117,15 @@ def summarize(result: RunResult) -> Summary:
                     severity="warning",
                     message=(
                         f"'{name}' was infinite or undefined in {share:.1%} of "
-                        f"draws; those draws are excluded from its summary."
+                        f"draws; its mean and sd leave those draws out, and "
+                        f"its quantiles count an infinite draw as the largest."
                     ),
                     advice=_non_finite_advice(name),
                 )
             )
         usable.append(name)
 
-    table = az.summary(
-        idata,
-        var_names=usable,
-        hdi_prob=0.9,
-        stat_focus="mean",
-        # ArviZ rounds to two decimals by default, which turns a B10 life of
-        # 1e-9 into a column of zeros.  Keep full precision here and let the
-        # display layer decide how to show it.
-        round_to="none",
-    )
-    table = table.rename(
-        columns={
-            "hdi_5%": "q05",
-            "hdi_95%": "q95",
-            "ess_bulk": "ess_bulk",
-            "ess_tail": "ess_tail",
-            "r_hat": "r_hat",
-        }
-    )
-
+    table = _diagnostic_table(posterior, usable)
     table = _add_quantiles(table, posterior, usable)
     table = _label_mission_quantities(table, result)
     diagnostics.extend(_heavy_tail_diagnostics(table))
@@ -153,6 +136,44 @@ def summarize(result: RunResult) -> Summary:
         dropped_columns=dropped,
         elapsed=dict(result.elapsed),
     )
+
+
+def _diagnostic_table(posterior: Any, names: list[str]) -> pd.DataFrame:
+    """Mean, sd, MCSE, ESS and R-hat for each element of each quantity.
+
+    Built from ArviZ's array diagnostics rather than ``az.summary``, whose
+    arguments and columns changed in ArviZ 1.0; ``ess``, ``rhat`` and ``mcse``
+    on a (chain, draw) array give the same numbers in 0.x and 1.x.  The mean
+    and sd leave out non-finite draws, as the ``partly_non_finite`` diagnostic
+    tells the user; the quantiles keep them, since an overflow to inf is still
+    a draw beyond every finite one.
+    """
+    import arviz as az
+
+    rows: dict[str, dict[str, float]] = {}
+    for name in names:
+        values = np.asarray(posterior[name].values, dtype=float)
+        chains, draws = values.shape[:2]
+        flat = values.reshape(chains, draws, -1)
+        indexed = values.ndim > 2
+        for index in range(flat.shape[2]):
+            ary = flat[:, :, index]
+            finite = ary[np.isfinite(ary)]
+            key = f"{name}[{index}]" if indexed else name
+            rows[key] = {
+                "mean": float(finite.mean()) if finite.size else math.nan,
+                "sd": float(finite.std(ddof=1)) if finite.size > 1 else math.nan,
+                # Filled in by _add_quantiles; placed here to keep the order.
+                "q05": math.nan,
+                "q95": math.nan,
+                "mcse_mean": float(az.mcse(ary, method="mean")),
+                "mcse_sd": float(az.mcse(ary, method="sd")),
+                "ess_bulk": float(az.ess(ary, method="bulk")),
+                # 1.x requires the tail probabilities; these are 0.x's defaults.
+                "ess_tail": float(az.ess(ary, method="tail", prob=(0.05, 0.95))),
+                "r_hat": float(az.rhat(ary, method="rank")),
+            }
+    return pd.DataFrame.from_dict(rows, orient="index")
 
 
 def _add_quantiles(

@@ -121,6 +121,27 @@ def test_templates_download_and_round_trip_through_the_parser(likelihood):
     assert parsed["rows"]
 
 
+def test_a_semicolon_csv_with_decimal_commas_is_read():
+    # What Excel writes in a Portuguese locale, the interface's default one.
+    body = b"device;time;failure;relevance\nA;120,5;1;0,8\nB;300;0;1\n"
+    response = client.post(
+        "/api/data/parse", files={"file": ("dados.csv", body, "text/csv")}
+    )
+    assert response.status_code == 200, response.text
+    assert response.json()["rows"] == [
+        {"device": "A", "time": 120.5, "failure": 1, "relevance": 0.8},
+        {"device": "B", "time": 300.0, "failure": 0, "relevance": 1.0},
+    ]
+
+
+def test_a_comma_csv_still_reads_decimal_points():
+    body = b"time,failure\n120.5,1\n"
+    rows = client.post(
+        "/api/data/parse", files={"file": ("d.csv", body, "text/csv")}
+    ).json()["rows"]
+    assert rows == [{"time": 120.5, "failure": 1}]
+
+
 def test_an_unreadable_upload_is_explained_not_stack_traced():
     response = client.post(
         "/api/data/parse", files={"file": ("x.csv", b"\x00\x01nonsense", "text/csv")}
@@ -176,6 +197,27 @@ def test_a_run_completes_and_exposes_its_artifacts():
     # the position it happened to occupy in a Stan vector.
     assert "reliability(t=100 h)" in names
     assert not any(name.startswith("reliability[") for name in names)
+
+    # Exponential with a gamma prior is conjugate: Gamma(2 + W, 100 + S), with
+    # W = 1 + 0.8 weighted failures and S = 120 + 300 + 0.8 * 45 exposure.
+    exact = state["summary"]["exact"]
+    assert (exact["parameter"], exact["family"]) == ("rate", "gamma")
+    assert (exact["a"], exact["b"]) == pytest.approx((3.8, 556.0))
+    assert exact["lower"] is None and exact["upper"] is None
+    by_quantity = {row["quantity"]: row for row in exact["rows"]}
+    assert list(by_quantity) == ["rate", "reliability(t=100 h)"]
+    assert by_quantity["rate"]["exact"]["mean"] == pytest.approx(3.8 / 556.0)
+    r100 = by_quantity["reliability(t=100 h)"]["exact"]
+    assert r100["mean"] == pytest.approx((556.0 / 656.0) ** 3.8)
+    assert r100["q05"] < r100["median"] < r100["q95"]
+    table = {row["parameter"]: row for row in state["summary"]["table"]}
+    for quantity, row in by_quantity.items():
+        sampled = table[quantity]
+        assert row["mcmc"] == {k: sampled[k] for k in row["mcmc"]}
+        assert set(row["mcmc"]) == {"mean", "sd", "q05", "median", "q95"}
+        # Monte Carlo error only: within 4 standard errors of the mean.
+        error = sampled["sd"] / sampled["ess_bulk"] ** 0.5
+        assert abs(row["mcmc"]["mean"] - row["exact"]["mean"]) < 4 * error
 
     over_time = state["summary"]["reliability_over_time"]
     assert over_time["kind"] == "time"
@@ -238,3 +280,33 @@ def test_other_websites_cannot_read_the_api():
         headers={**evil, "Access-Control-Request-Method": "POST"},
     )
     assert "access-control-allow-origin" not in preflight.headers
+
+
+def _fake_toolchain(monkeypatch, cmdstanpy_version, cmdstan_version):
+    import cmdstanpy
+
+    monkeypatch.setattr(cmdstanpy, "__version__", cmdstanpy_version)
+    monkeypatch.setattr(cmdstanpy, "cmdstan_version", lambda: cmdstan_version)
+    monkeypatch.setattr(cmdstanpy, "cmdstan_path", lambda: "/opt/cmdstan")
+
+
+def test_health_hint_for_a_version_pair_does_not_say_install_stan(monkeypatch):
+    # CmdStan is present here; reinstalling it would not help.
+    _fake_toolchain(monkeypatch, "2.0.0", (2, 36))
+    body = client.get("/api/health").json()
+    assert body["ok"] is False
+    assert "2.37" in body["error"]
+    assert "cmdstanpy<2" in body["hint"]
+    assert "install-stan" not in body["hint"]
+
+
+def test_health_hint_for_a_missing_cmdstan_says_install_stan(monkeypatch):
+    import cmdstanpy
+
+    def missing():
+        raise ValueError("no CmdStan installation found")
+
+    monkeypatch.setattr(cmdstanpy, "cmdstan_version", missing)
+    body = client.get("/api/health").json()
+    assert body["ok"] is False
+    assert "pirao install-stan" in body["hint"]

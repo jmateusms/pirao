@@ -409,6 +409,15 @@ body {
   white-space: nowrap;
 }
 
+/* On a phone the table scrolls sideways rather than breaking 3.5e-4 at the dash. */
+.table__scroll {
+  overflow-x: auto;
+}
+
+.table__scroll td {
+  white-space: nowrap;
+}
+
 .app--loading {
   color: var(--muted);
   padding-top: 80px;

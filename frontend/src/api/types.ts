@@ -205,6 +205,28 @@ export interface RunSummary {
     steps: { t: number; s: number }[]
     censored: { t: number; s: number }[]
   }
+  /** The closed-form posterior beside the sampled one, for conjugate models. */
+  exact?: ExactComparison
+}
+
+export interface PosteriorStats {
+  mean: number
+  sd: number
+  q05: number
+  median: number
+  q95: number
+}
+
+export interface ExactComparison {
+  parameter: string
+  /** Gamma(a = shape, b = rate) or Beta(a, b), restricted to the bounds if any. */
+  family: 'gamma' | 'beta'
+  a: number
+  b: number
+  lower: number | null
+  upper: number | null
+  /** The parameter, then reliability at each mission, labelled as in the table. */
+  rows: { quantity: string; exact: PosteriorStats; mcmc: PosteriorStats }[]
 }
 
 export interface DataSummary {

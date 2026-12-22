@@ -31,6 +31,7 @@ from ..core.data import (
     OPTIONAL_COLUMNS,
     RESERVED_COLUMNS,
     DataError,
+    read_csv_bytes,
     template_rows,
     validate_table,
 )
@@ -157,8 +158,7 @@ def get_health() -> dict[str, Any]:
             "ok": False,
             "version": __version__,
             "error": str(exc),
-            "hint": "Run `pirao install-stan` once (a few minutes; needs a C++ "
-            "compiler).",
+            "hint": exc.hint,
         }
 
 
@@ -357,7 +357,7 @@ async def parse_upload(file: UploadFile) -> dict[str, Any]:
         if name.endswith((".xlsx", ".xlsm", ".xltx")):
             frame = pd.read_excel(io.BytesIO(raw), sheet_name=0)
         else:
-            frame = pd.read_csv(io.BytesIO(raw))
+            frame = read_csv_bytes(raw)
     except Exception as exc:
         raise HTTPException(
             status_code=400,

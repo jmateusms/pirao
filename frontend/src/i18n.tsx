@@ -295,6 +295,20 @@ const STRINGS = {
     en: 'Intervals are equal-tailed: 5% of the posterior lies below, 5% above. For reliability the mean is the probability of surviving given everything observed; for skewed quantities such as life, read the median.',
     pt: 'Os intervalos deixam 5% da posteriori abaixo e 5% acima. Para a confiabilidade, a média é a probabilidade de sobreviver dado tudo o que foi observado; para grandezas assimétricas, como a vida, leia a mediana.',
   },
+  'exact.title': { en: 'Check against the exact posterior', pt: 'Conferência com a posteriori exata' },
+  'exact.intro': {
+    en: 'This model is conjugate: with the relevance-weighted data, the posterior of {param} is exactly {dist}. Its closed form beside the MCMC estimate:',
+    pt: 'Este modelo é conjugado: com os dados ponderados pela relevância, a posteriori de {param} é exatamente {dist}. A forma fechada ao lado da estimativa por MCMC:',
+  },
+  'exact.gamma': { en: 'Gamma({a}, {b})', pt: 'Gama({a}; {b})' },
+  'exact.beta': { en: 'Beta({a}, {b})', pt: 'Beta({a}; {b})' },
+  'exact.bounded': { en: '{dist} restricted to [{lo}, {hi}]', pt: '{dist} restrita a [{lo}; {hi}]' },
+  'exact.exact': { en: 'exact', pt: 'exata' },
+  'exact.diff': { en: 'difference', pt: 'diferença' },
+  'exact.note': {
+    en: 'Differences are MCMC minus exact, in % of the exact value. They are Monte Carlo error: they shrink as the number of draws grows, and are largest in the tails. A large one in a run that converged would point to a fault in the model rather than to chance.',
+    pt: 'As diferenças são MCMC menos exata, em % do valor exato. São erro de Monte Carlo: diminuem quando o número de amostras cresce e são maiores nas caudas. Uma diferença grande numa rodada que convergiu apontaria um defeito no modelo, e não o acaso.',
+  },
   'tbl.dropped': {
     en: 'Not shown because every draw was infinite: {list}.',
     pt: 'Fora da tabela porque todas as amostras foram infinitas: {list}.',

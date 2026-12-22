@@ -51,6 +51,9 @@ CURVE_POINTS = 121
 #: estimate is heading without implying the extrapolation is data.
 CURVE_HEADROOM = 1.3
 
+#: Stan's ``int`` is 32-bit; a larger count fails inside CmdStan.
+STAN_INT_MAX = 2**31 - 1
+
 
 @dataclass(frozen=True)
 class CellError:
@@ -222,6 +225,15 @@ def validate_table(
                 errors.append(
                     CellError(index, "n", f"'n' cannot be negative (got {n}).")
                 )
+            elif n > STAN_INT_MAX:
+                errors.append(
+                    CellError(
+                        index,
+                        "n",
+                        f"'n' cannot exceed {STAN_INT_MAX:,} (got {n:,}); "
+                        f"split the group into smaller ones.",
+                    )
+                )
             else:
                 out["n"] = n
 
@@ -250,6 +262,15 @@ def validate_table(
                         f"(got {row.get('failures')!r}).",
                     )
                 )
+            elif failures > STAN_INT_MAX:
+                errors.append(
+                    CellError(
+                        index,
+                        "failures",
+                        f"'failures' cannot exceed {STAN_INT_MAX:,} "
+                        f"(got {failures:,}).",
+                    )
+                )
             else:
                 out["failures"] = failures
 
@@ -265,19 +286,11 @@ def validate_table(
     return ValidatedTable(rows=normalised, warnings=warnings, ignored_columns=ignored)
 
 
-def _shape_lower_bound(resolved: ResolvedModel) -> float | None:
-    for p in resolved.params:
-        if p.role == "shape":
-            return p.lo
-    return None
-
-
 def _cross_field_checks(
     lik: LikelihoodDef, resolved: ResolvedModel, rows: list[dict[str, Any]]
 ) -> list[CellError]:
     """Rules that depend on more than one cell -- or on the spec itself."""
     errors: list[CellError] = []
-    shape_lb = _shape_lower_bound(resolved)
 
     for index, row in enumerate(rows, start=1):
         if "failure" in row and "n" in row and row["failure"] == 1 and row["n"] < 1:
@@ -297,29 +310,22 @@ def _cross_field_checks(
                     f"'failures' ({row['failures']}) cannot exceed 'n' ({row['n']}).",
                 )
             )
-        if row.get("failure") == 1 and row.get("time") == 0:
-            if lik.id in ("lognormal", "gamma"):
-                errors.append(
-                    CellError(
-                        index,
-                        "time",
-                        f"A failure at time 0 has zero probability under the "
-                        f"{lik.label} model.  Use a small positive time, or "
-                        f"set 'failure' to 0 if this was a censoring at time "
-                        f"zero.",
-                    )
+        # The Weibull density at 0 is 0 for shape > 1 and infinite for
+        # shape < 1, so no shape bound makes such a row usable.
+        if (
+            row.get("failure") == 1
+            and row.get("time") == 0
+            and lik.id in ("lognormal", "gamma", "weibull")
+        ):
+            errors.append(
+                CellError(
+                    index,
+                    "time",
+                    f"A failure at time 0 cannot be fitted by the {lik.label} "
+                    f"model.  Use a small positive time, or set 'failure' to 0 "
+                    f"if this was a censoring at time zero.",
                 )
-            elif lik.id == "weibull" and shape_lb is not None and shape_lb >= 1.0:
-                errors.append(
-                    CellError(
-                        index,
-                        "time",
-                        "A failure at time 0 has zero probability because the "
-                        "Weibull shape is bounded at 1 or above.  Use a small "
-                        "positive time, set 'failure' to 0, or lower the "
-                        "shape's lower bound below 1.",
-                    )
-                )
+            )
     return errors
 
 
@@ -453,6 +459,20 @@ def to_stan_data(
 
     data.update(resolved.data_values())
     return data
+
+
+def read_csv_bytes(raw: bytes):
+    """Read a CSV into a DataFrame, in either of the two common dialects."""
+    import io
+
+    import pandas as pd
+
+    # Excel in a Portuguese locale writes ";" between fields and a decimal
+    # comma; judge by the header line, which holds no numbers.
+    header = raw.split(b"\n", 1)[0]
+    if header.count(b";") > header.count(b","):
+        return pd.read_csv(io.BytesIO(raw), sep=";", decimal=",")
+    return pd.read_csv(io.BytesIO(raw))
 
 
 def template_rows(likelihood_id: str) -> tuple[list[str], list[dict[str, Any]]]:

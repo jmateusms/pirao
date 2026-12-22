@@ -130,6 +130,13 @@ the data moved you. The full table, sampler traces, marginals, the joint
 posterior of each pair (a rotatable surface or a contour) and the fitted Stan
 program sit in their own tabs.
 
+For the conjugate models (exponential with a gamma, exponential, uniform, flat
+or Jeffreys prior on the rate; binomial or per-demand Bernoulli with a beta,
+uniform, flat or Jeffreys prior on the probability) the Table tab also shows
+the exact posterior beside the MCMC estimate: mean, median, 90% interval and
+sd of the parameter and of reliability at each mission, with the difference.
+Bounds that cut into the posterior are honoured (by quadrature).
+
 The reliability curve is **R(t) across a range**, not a number at one instant:
 the posterior mean, the median, and a 90% band at every point of a grid that
 runs to 1.3 × the mission by default — set *Curve runs to* on the Model tab to
@@ -165,6 +172,8 @@ A3,45.2,1,0.8
 
 Download a template for the selected model as CSV or Excel, fill it in, and
 upload it — or paste a block straight from a spreadsheet into the grid.
+A CSV may use commas with decimal points or, as Excel writes it in a
+Portuguese locale, semicolons with decimal commas.
 
 `relevance` below 1 down-weights partly-relevant data. This makes the result a
 **fractional (pseudo-)posterior** rather than an ordinary Bayesian one:
@@ -238,6 +247,14 @@ versions, "reproducible" would not be true.
 cd backend && python -m pytest          # add -m "not slow" to skip sampling
 cd frontend && npm run typecheck
 ```
+
+`tests/test_stanc.py` runs `stanc` on every program the registries allow when
+it finds one (`STANC`, `PATH`, or the CmdStan cmdstanpy uses), and skips
+otherwise.
+
+CI runs the fast tests on every pull request (`.github/workflows/ci.yml`) and
+the slow ones, with a cached CmdStan, on pull requests that touch the backend,
+on `main` and weekly (`.github/workflows/slow.yml`).
 
 Two of these models have posteriors with closed forms that survive the
 relevance weighting — Bernoulli with a Beta prior gives `Beta(a + B, b + A)`,

@@ -12,6 +12,32 @@
   `docker compose run --rm -u root backend chown -R 10001:10001 /data`.
 - Packaging: the license is the SPDX expression `BSD-3-Clause`; the matching
   trove classifier is gone, as PEP 639 asks.
+- A fresh install works again: cmdstanpy 2.0 (released after 0.1.1) refuses
+  CmdStan before 2.37, so with the pinned CmdStan 2.36 every run failed while
+  the health check said the toolchain was fine. cmdstanpy is now kept below 2,
+  and the health check reports such a pair as unusable.
+- Data checks: a Weibull failure at time 0 is refused whatever the shape's
+  lower bound. Below a shape of 1 the density there is infinite, and such a
+  run failed in CmdStan with every initial value rejected. Counts above
+  2,147,483,647 (Stan's int) are refused with a message instead of failing
+  in CmdStan.
+- A CSV saved by Excel in a Portuguese locale (semicolons, decimal commas) is
+  read, in the interface and by `pirao run`; before, it was refused for having
+  no recognised columns.
+- ArviZ 1.x is supported (the `arviz<1` cap is gone). The summary table is
+  built from ArviZ's array diagnostics instead of `az.summary`, with the same
+  numbers on 0.x (checked on every example).
+- A quantity that is infinite in some draws (a Weibull mean life when the
+  shape nears 0) now has a finite mean and sd from its other draws, as the
+  warning said; before, the table showed an empty mean.
+- The health check's hint follows the problem: for a cmdstanpy/CmdStan pair
+  that does not work together it no longer says to run `pirao install-stan`.
+- Results, Table tab: for conjugate models, the exact posterior beside the
+  MCMC estimate (mean, median, 90% interval, sd, and the difference), for
+  the parameter and for reliability at each mission. The closed forms are
+  in `pirao.core.exact`, which the exact-posterior tests use too.
+- NetCDF export works with ArviZ 1.x: the `export` extra now installs
+  h5netcdf, which ArviZ 0.x used to bring and xarray needs to write NetCDF.
 
 ## 0.1.1 — 2026-10-08
 
