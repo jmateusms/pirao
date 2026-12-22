@@ -4,8 +4,10 @@ import { api } from '../api/client'
 import type {
   DataSummary,
   Diagnostic,
+  ExactComparison,
   ModelSpec,
   Posterior,
+  PosteriorStats,
   PriorPosterior,
   ReliabilityOverTime,
   RunState,
@@ -145,7 +147,10 @@ export function ResultsPanel({ run, spec, validation, priorLabels }: Props) {
       )}
 
       {view === 'Table' && (
-        <SummaryTable groups={groups} unit={kind === 'time' ? unit : ''} dropped={summary.dropped_columns} />
+        <>
+          <SummaryTable groups={groups} unit={kind === 'time' ? unit : ''} dropped={summary.dropped_columns} />
+          {summary.exact && <ExactCheck exact={summary.exact} />}
+        </>
       )}
 
       {view === 'Diagnostics' && <DiagnosticsView diagnostics={summary.diagnostics} posterior={posterior} />}
@@ -197,7 +202,7 @@ function interval(row: SummaryRow): string {
 }
 
 /** `reliability(t=24 h)` -> `24 h`; `reliability(n=100)` -> `100 demands`. */
-function missionOf(row: SummaryRow, t: T): { label: string; at: number | null } {
+function missionOf(row: { parameter: string }, t: T): { label: string; at: number | null } {
   const match = /\((t|n)=([^)]*)\)/.exec(row.parameter)
   if (!match) return { label: t('kpi.theMission'), at: null }
   const at = Number.parseFloat(match[2])
@@ -557,45 +562,125 @@ function SummaryTable({
   ]
   return (
     <section className="card">
-      <table className="table table--summary">
-        <thead>
-          <tr>
-            <th>{t('tbl.quantity')}</th>
-            <th>{t('tbl.mean')}</th>
-            <th>{t('tbl.median')}</th>
-            <th>{t('tbl.interval')}</th>
-            <th>{t('tbl.sd')}</th>
-            <th title={t('tbl.rhatHint')}>R-hat</th>
-            <th title={t('tbl.essHint')}>ESS</th>
-          </tr>
-        </thead>
-        {sections
-          .filter((section) => section.rows.length > 0)
-          .map((section) => (
-            <tbody key={section.title}>
-              <tr className="table__group">
-                <th colSpan={7}>{section.title}</th>
-              </tr>
-              {section.rows.map((row) => (
-                <tr key={row.parameter}>
-                  <td>{section.label(row)}</td>
-                  <td>{sig(row.mean, 4)}</td>
-                  <td>{sig(row.median, 4)}</td>
-                  <td className="nowrap">{sig(row.q05, 4)} – {sig(row.q95, 4)}</td>
-                  <td>{sig(row.sd, 3)}</td>
-                  <td className={row.r_hat > 1.01 ? 'flag' : 'muted'}>{decimal(row.r_hat.toFixed(3))}</td>
-                  <td className={row.ess_bulk < 400 || row.ess_tail < 400 ? 'flag' : 'muted'}>
-                    {Math.round(row.ess_bulk)} / {Math.round(row.ess_tail)}
-                  </td>
+      <div className="table__scroll">
+        <table className="table table--summary">
+          <thead>
+            <tr>
+              <th>{t('tbl.quantity')}</th>
+              <th>{t('tbl.mean')}</th>
+              <th>{t('tbl.median')}</th>
+              <th>{t('tbl.interval')}</th>
+              <th>{t('tbl.sd')}</th>
+              <th title={t('tbl.rhatHint')}>R-hat</th>
+              <th title={t('tbl.essHint')}>ESS</th>
+            </tr>
+          </thead>
+          {sections
+            .filter((section) => section.rows.length > 0)
+            .map((section) => (
+              <tbody key={section.title}>
+                <tr className="table__group">
+                  <th colSpan={7}>{section.title}</th>
                 </tr>
-              ))}
-            </tbody>
-          ))}
-      </table>
+                {section.rows.map((row) => (
+                  <tr key={row.parameter}>
+                    <td>{section.label(row)}</td>
+                    <td>{sig(row.mean, 4)}</td>
+                    <td>{sig(row.median, 4)}</td>
+                    <td className="nowrap">{sig(row.q05, 4)} – {sig(row.q95, 4)}</td>
+                    <td>{sig(row.sd, 3)}</td>
+                    <td className={row.r_hat > 1.01 ? 'flag' : 'muted'}>{decimal(row.r_hat.toFixed(3))}</td>
+                    <td className={row.ess_bulk < 400 || row.ess_tail < 400 ? 'flag' : 'muted'}>
+                      {Math.round(row.ess_bulk)} / {Math.round(row.ess_tail)}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            ))}
+        </table>
+      </div>
       <p className="muted small">
         {t('tbl.note')}
         {dropped.length > 0 && <> {t('tbl.dropped', { list: dropped.join(', ') })}</>}
       </p>
+    </section>
+  )
+}
+
+// ---------------------------------------------------------------------------
+// the exact posterior, for conjugate models
+
+/** MCMC minus exact, as a signed percentage of the exact value. */
+function relDiff(mcmc: number, exact: number): string {
+  if (!Number.isFinite(mcmc) || !Number.isFinite(exact) || exact === 0) return '—'
+  const pct = (100 * (mcmc - exact)) / Math.abs(exact)
+  const sign = pct > 0 ? '+' : pct < 0 ? '−' : ''
+  return `${sign}${decimal(Math.abs(pct).toFixed(Math.abs(pct) < 10 ? 2 : 1))}%`
+}
+
+function ExactCheck({ exact }: { exact: ExactComparison }) {
+  const { t } = useI18n()
+  const args = { a: sig(exact.a, 5), b: sig(exact.b, 5) }
+  let dist = t(exact.family === 'gamma' ? 'exact.gamma' : 'exact.beta', args)
+  if (exact.lower !== null || exact.upper !== null) {
+    dist = t('exact.bounded', {
+      dist,
+      lo: sig(exact.lower ?? 0, 4),
+      hi: exact.upper === null ? '∞' : sig(exact.upper, 4),
+    })
+  }
+  const label = (quantity: string) =>
+    quantity.startsWith('reliability') ? `R(${missionOf({ parameter: quantity }, t).label})` : quantity
+  const cells = (stats: PosteriorStats) => (
+    <>
+      <td>{sig(stats.mean, 4)}</td>
+      <td>{sig(stats.median, 4)}</td>
+      <td className="nowrap">{sig(stats.q05, 4)} – {sig(stats.q95, 4)}</td>
+      <td>{sig(stats.sd, 3)}</td>
+    </>
+  )
+  return (
+    <section className="card">
+      <h3>{t('exact.title')}</h3>
+      <p className="muted small">{t('exact.intro', { param: exact.parameter, dist })}</p>
+      <div className="table__scroll">
+        <table className="table table--summary">
+          <thead>
+            <tr>
+              <th>{t('tbl.quantity')}</th>
+              <th>{t('tbl.mean')}</th>
+              <th>{t('tbl.median')}</th>
+              <th>{t('tbl.interval')}</th>
+              <th>{t('tbl.sd')}</th>
+            </tr>
+          </thead>
+          {exact.rows.map((row) => (
+            <tbody key={row.quantity}>
+              <tr className="table__group">
+                <th colSpan={5}>{label(row.quantity)}</th>
+              </tr>
+              <tr>
+                <td>{t('exact.exact')}</td>
+                {cells(row.exact)}
+              </tr>
+              <tr>
+                <td>MCMC</td>
+                {cells(row.mcmc)}
+              </tr>
+              <tr className="muted">
+                <td>{t('exact.diff')}</td>
+                <td>{relDiff(row.mcmc.mean, row.exact.mean)}</td>
+                <td>{relDiff(row.mcmc.median, row.exact.median)}</td>
+                <td className="nowrap">
+                  {relDiff(row.mcmc.q05, row.exact.q05)} / {relDiff(row.mcmc.q95, row.exact.q95)}
+                </td>
+                <td>{relDiff(row.mcmc.sd, row.exact.sd)}</td>
+              </tr>
+            </tbody>
+          ))}
+        </table>
+      </div>
+      <p className="muted small">{t('exact.note')}</p>
     </section>
   )
 }

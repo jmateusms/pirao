@@ -82,6 +82,7 @@ def _child(
     """Execute one run.  Runs in its own process; never returns a value."""
     os.setpgrp()  # so the parent can signal this process and its CmdStan children
 
+    from .exact import compare as compare_with_exact
     from .results import (
         as_dict,
         data_summary,
@@ -127,6 +128,13 @@ def _child(
         if over_time is not None:
             summary_payload["reliability_over_time"] = over_time
         summary_payload["data"] = data_summary(result)
+        # A side check: if its quadrature fails, the run still stands.
+        try:
+            exact = compare_with_exact(result, summary.table)
+        except Exception:
+            exact = None
+        if exact is not None:
+            summary_payload["exact"] = exact
         empirical = kaplan_meier(result)
         if empirical is not None:
             summary_payload["empirical"] = empirical

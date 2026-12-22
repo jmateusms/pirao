@@ -130,6 +130,13 @@ the data moved you. The full table, sampler traces, marginals, the joint
 posterior of each pair (a rotatable surface or a contour) and the fitted Stan
 program sit in their own tabs.
 
+For the conjugate models (exponential with a gamma, exponential, uniform, flat
+or Jeffreys prior on the rate; binomial or per-demand Bernoulli with a beta,
+uniform, flat or Jeffreys prior on the probability) the Table tab also shows
+the exact posterior beside the MCMC estimate: mean, median, 90% interval and
+sd of the parameter and of reliability at each mission, with the difference.
+Bounds that cut into the posterior are honoured (by quadrature).
+
 The reliability curve is **R(t) across a range**, not a number at one instant:
 the posterior mean, the median, and a 90% band at every point of a grid that
 runs to 1.3 × the mission by default — set *Curve runs to* on the Model tab to

@@ -217,6 +217,9 @@ An argument-order swap, a mis-keyed data entry, a dropped weight or a wrong
 truncation term fails them. The `aircondit-exponential` and `relay-binomial`
 examples quote their exact answers for the same reason.
 
+The closed forms live in `pirao.core.exact`: the tests check the sampler
+against them, and the results page shows them beside the MCMC estimate.
+
 ### Intervals are equal-tailed
 
 The summary's 5% and 95% columns are quantiles, the same as the reliability
